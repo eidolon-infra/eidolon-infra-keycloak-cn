@@ -30,13 +30,13 @@ Compose 导入 [中文示例 Realm](examples/realm-cn-example.json)。`docker co
 
 **生产导入前务必移除 `realm-cn-example.json` 中的 `users` 示例测试账号段。** 该段会创建带有公开口令的启用账号。
 
-1. 从 [GitHub Releases](https://github.com/GengDaPeng/keycloak-cn/releases) 下载同一版本的 SPI、主题 JAR 和 `SHA256SUMS.txt`，运行 `sha256sum -c SHA256SUMS.txt`。
+1. 取本仓库 CI 产出的 SPI 和主题两个 JAR（构件 `verified-jars`）。
 2. 将两个 JAR 放到 Keycloak **26.8.3** 的 `providers/`，执行 `bin/kc.sh build --db=postgres --health-enabled=true`，然后按部署参数运行 `bin/kc.sh start --optimized`（管理健康端口 `:9000/health/ready` 可直接探活）。
 3. 导入示例 Realm，或选择登录主题 `keycloak-cn`，启用国际化并设置默认语言 `zh-CN`。
 4. 在 **Authentication → Flows** 配置浏览器流。保留顶层 Cookie、Identity Provider Redirector 和 Forms 子流程为 `ALTERNATIVE`。在 Forms 内加入 `CN Password & SMS Login`（`cn-login`），设为 `REQUIRED`。在 Bindings 将该流程绑定为 Browser Flow。
 5. 如需独立图形验证码，将 `CN Offline CAPTCHA` 放在要保护的步骤之前，两者设为 `REQUIRED`。自定义 CSP 时，在 `img-src` 中允许 `data:`。
 
-发行镜像位于 `ghcr.io/gengdapeng/keycloak-cn`，使用精确标签如 `v26.8.3-cn.1`，或跟随大版本滚动标签如 `26`。
+Eidolon 不用上游发布的镜像：用按摘要钉住的官方 Keycloak 镜像加这两个 JAR 构建（见 `Dockerfile`）。本仓库的 CI 只构建、测试，不推送镜像，也不发版；开发环境的镜像由集群里的 BuildKit 构建、推到开发环境的镜像仓库，部署只按摘要引用。
 
 ## 密码登录的账号标识
 

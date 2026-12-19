@@ -9,8 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: '24'
       - name: Maven test and package
@@ -43,7 +43,7 @@ jobs:
             export E2E_BROWSER_EXECUTABLE
           fi
           E2E_VERIFIED_DIR="$PWD/verified" tests/e2e/run-e2e.sh
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: keycloak-cn-e2e
@@ -57,7 +57,7 @@ jobs:
             /tmp/keycloak-cn-e2e.*/dns.pcap
             /tmp/keycloak-cn-e2e.*/keycloak.log
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: verified-jars
           path: verified/*.jar
