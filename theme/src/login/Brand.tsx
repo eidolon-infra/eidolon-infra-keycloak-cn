@@ -1,38 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import type { I18n } from "./i18n";
 
 type Brand = Partial<Record<"name" | "subtitle" | "systemName" | "logoUrl" | "backgroundUrl", string>>;
-
-function isLoopbackHost(hostname: string) {
-    const lower = hostname.toLowerCase();
-    return lower === "localhost" || lower === "127.0.0.1" || lower === "::1" || lower === "[::1]";
-}
-
-function imageUrl(value: unknown) {
-    if (
-        typeof value !== "string" ||
-        value.length > 2048 ||
-        /[\s\\\x00-\x1f\x7f]/u.test(value) ||
-        !/^(https?:\/\/|\/(?!\/|%2f|%5c))/i.test(value)
-    )
-        return;
-    try {
-        const isRelative = value.startsWith("/");
-        const url = new URL(value, location.origin);
-        if (url.username || url.password) return;
-        if (isRelative) {
-            if (url.origin === location.origin && (url.protocol === "https:" || url.protocol === "http:")) return url.href;
-            return;
-        }
-        if (url.protocol === "https:") return url.href;
-        if (url.protocol === "http:" && location.protocol !== "https:" && isLoopbackHost(url.hostname)) {
-            return url.href;
-        }
-    } catch {
-        /* Fall back to the bundled artwork. */
-    }
-}
 
 export function BrandPanel({
     loginUrl,
@@ -43,34 +13,10 @@ export function BrandPanel({
     resourcesPath: string;
     i18n: I18n;
 }) {
-    const [brand, setBrand] = useState<Brand>({});
+    // Branding is the bundled artwork until the platform supplies its own (the branding endpoint was removed).
+    const brand: Brand = {};
     const [background, setBackground] = useState(false);
     const [logo, setLogo] = useState(false);
-    useEffect(() => {
-        if (!loginUrl) return;
-        const endpoint = new URL(loginUrl, location.href);
-        if (endpoint.origin !== location.origin || !endpoint.pathname.endsWith("/login-actions/authenticate"))
-            return;
-        endpoint.pathname = endpoint.pathname.replace(/\/login-actions\/authenticate$/, "/cn-branding/config");
-        endpoint.search = endpoint.hash = "";
-        const controller = new AbortController();
-        fetch(endpoint, { credentials: "omit", redirect: "error", signal: controller.signal })
-            .then((response) => (response.ok ? response.json() : null))
-            .then((data) => {
-                if (!data || controller.signal.aborted) return;
-                const safe: Brand = {
-                    logoUrl: imageUrl(data.logoUrl),
-                    backgroundUrl: imageUrl(data.backgroundUrl),
-                };
-                for (const key of ["name", "subtitle", "systemName"] as const) {
-                    if (typeof data[key] === "string" && data[key].trim() && data[key].length <= 180)
-                        safe[key] = data[key];
-                }
-                setBrand(safe);
-            })
-            .catch(() => {});
-        return () => controller.abort();
-    }, [loginUrl]);
     return (
         <aside className={"hero relative isolate flex min-w-0 flex-col justify-between gap-4 overflow-hidden bg-muted p-6 text-white wrap-anywhere lg:p-10" + (background ? " has-background" : "")}>
             <img

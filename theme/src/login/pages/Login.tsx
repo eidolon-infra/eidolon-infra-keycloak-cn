@@ -31,10 +31,9 @@ export default function Login({ kcContext, i18n }: Page<"login.ftl">) {
     const action = useCaptchaAction(kcContext, i18n);
     const initialTab = kcContext.cnActiveTab ?? "password";
     const [activeTab, setActiveTab] = useState<string>(initialTab);
-    const mismatch = kcContext.cnAccountMismatch === true;
     const passwordDisabled = kcContext.cnPasswordDisabled === true;
-    const fixedSms = !mismatch && passwordDisabled && kcContext.cnSmsTabEnabled === true;
-    const combined = !mismatch && !passwordDisabled && kcContext.cnSmsTabEnabled === true && !usernameHidden;
+    const fixedSms = passwordDisabled && kcContext.cnSmsTabEnabled === true;
+    const combined = !passwordDisabled && kcContext.cnSmsTabEnabled === true && !usernameHidden;
     const phoneMode = kcContext.cnLoginIdentifierMode === "phone";
     const identifierLabel = phoneMode
         ? (realm.loginWithEmailAllowed ? "cnPhoneOrEmail" : "cnPhoneLabel")
@@ -171,14 +170,6 @@ export default function Login({ kcContext, i18n }: Page<"login.ftl">) {
     const notice = kcContext.message && (kcContext.message.type !== "warning" || !kcContext.isAppInitiatedAction)
         ? <Notice {...kcContext.message} /> : null;
 
-    if (mismatch) {
-        return (
-            <Template kcContext={kcContext} loginAction={action.loginAction} i18n={i18n} doUseDefaultCss={false}
-                headerNode={msg("cnSignIn")} displayMessage={true}>
-                {null}
-            </Template>
-        );
-    }
     if (fixedSms) {
         return (
             <Template kcContext={kcContext} loginAction={action.loginAction} i18n={i18n} doUseDefaultCss={false}

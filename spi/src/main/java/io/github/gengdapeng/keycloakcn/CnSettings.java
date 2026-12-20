@@ -26,33 +26,16 @@ final class CnSettings {
     String get(String name, String fallback) {
         String prefix = name.equals("loginIdentifierMode") ? "" : area + "_";
         String key = prefix + name.replaceAll("([a-z0-9])([A-Z])", "$1_$2").toLowerCase(Locale.ROOT);
-        switch (key) {
-            case "sms_access_key_secret", "sms_aliyun_access_key_secret" -> {
-                String value = execution.get("aliyunAccessKeySecret");
-                if (value == null || value.isBlank()) value = execution.get("accessKeySecret");
-                return secret(value, "KC_CN_SMS_ALIYUN_ACCESS_KEY_SECRET", fallback);
-            }
-            case "sms_secret_key", "sms_tencent_secret_key" -> {
-                String value = execution.get("tencentSecretKey");
-                if (value == null || value.isBlank()) value = execution.get("secretKey");
-                return secret(value, "KC_CN_SMS_TENCENT_SECRET_KEY", fallback);
-            }
-            case "sms_webhook_secret" -> {
-                return secret(execution.get("webhookSecret"), "KC_CN_SMS_WEBHOOK_SECRET", fallback);
-            }
-            case "sms_consent_secret" -> {
-                return secret(execution.get("consentSecret"), "KC_CN_SMS_CONSENT_SECRET", fallback);
-            }
-        }
         String value = execution.get(name);
         if (value == null || value.isBlank()) value = realm.apply("cn_" + key);
         if (value == null || value.isBlank()) value = environment.apply("KC_CN_" + key.toUpperCase(Locale.ROOT));
         return value == null || value.isBlank() ? fallback : value.strip();
     }
 
-    private String secret(String value, String variable, String fallback) {
-        if (value == null || value.isBlank()) value = environment.apply(variable);
-        return value == null || value.isBlank() ? fallback : value;
+    /** A value from the environment only, never from execution configuration or realm attributes. */
+    String environment(String variable) {
+        String value = environment.apply(variable);
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     String required(String name) {

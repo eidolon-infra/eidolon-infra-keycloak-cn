@@ -10,7 +10,7 @@ import type { Page } from "./KcContext";
 
 export function PhoneOtpFields({ kcContext, i18n, action, initialNotice }: Page<"login.ftl" | "cn-phone-login.ftl">
     & { action: CaptchaAction; initialNotice?: ReactNode }) {
-    const { cnPhone = "", cnFixedPhoneMasked = "", cnExternalConsent = false, cnCooldownSeconds = 0 } = kcContext;
+    const { cnPhone = "", cnFixedPhoneMasked = "", cnCooldownSeconds = 0 } = kcContext;
     const fixedPhone = Boolean(cnFixedPhoneMasked);
     const { msg } = i18n;
     const phoneError = action.fieldError("phone");
@@ -114,7 +114,7 @@ export function PhoneOtpFields({ kcContext, i18n, action, initialNotice }: Page<
                     </div>
                     <FieldError id="input-error-otp">{otpError}</FieldError>
                 </Field>
-                {kcContext.cnAllowRegistration && !cnExternalConsent && !fixedPhone && (
+                {kcContext.cnAllowRegistration && !fixedPhone && (
                     <Field data-invalid={!!consentError || undefined}>
                         <div className="flex items-center gap-3">
                             <Checkbox
