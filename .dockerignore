@@ -14,3 +14,4 @@
 !theme/public/*.svg
 !theme/scripts/**
 !theme/licenses/**
+!tests/e2e/captcha-provider/**

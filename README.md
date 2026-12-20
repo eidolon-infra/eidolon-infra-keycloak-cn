@@ -123,6 +123,8 @@ E2E_VERIFIED_DIR="$PWD/verified" tests/e2e/run-e2e.sh
 
 也可单独执行 `docker build -t keycloak-cn:test .`，由构建容器从源码生成两个 JAR。
 
+`docker build` 本身就会跑 SPI 的单元测试（`mvn verify`）和主题的类型检查。没有本机 Docker 时，`scripts/cluster-build.sh` 在 Kubernetes 集群的 BuildKit 里构建：建一个临时 Pod 跑 `buildctl`，打印测试结果，给了 `IMAGE` 和推送凭据时推送并打印 `<镜像>@<摘要>`。集群、BuildKit 地址和镜像源都由调用方用环境变量给，见脚本开头。`TARGET=e2e` 构建正式镜像加测试用的图形验证码生成器（`KC_CN_TEST_CAPTCHA_HMAC_KEY`），只用于端到端测试。
+
 发行 SPI 使用 `SecureRandom` 生成图形码，仅提供标准 Java `CaptchaCodeGenerator` 扩展接口。E2E 启动未挂载插件的原始镜像验证随机模式，再把独立编译的测试 JAR 只读挂载到临时容器。测试 JAR 使用沙盒临时密钥，脚本退出时自动删除。
 
 E2E 使用 Docker、Node 24、Python 3 和 Playwright Chromium。macOS 优先使用已安装的 Chrome。Linux 可通过 `E2E_BROWSER_EXECUTABLE` 复用 Chrome，或由脚本将 Chromium 下载到临时目录。沙盒在退出时自动清理，截图保存在 `/tmp/keycloak-cn-e2e-shots/`。
