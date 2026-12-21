@@ -364,52 +364,7 @@ class CnLoginAuthenticatorTest {
         verify(form).setAttribute("cnFixedPhoneMasked", "139****1001");
     }
 
-    @Test void ssoSubjectMismatchBlocksActionTicketBeforeRenderingForm() {
-        when(session.getKeycloakSessionFactory()).thenReturn(null);
-        var auth = context.getAuthenticationSession();
-        var client = mock(ClientModel.class);
-        when(client.getClientId()).thenReturn("jwxt-web");
-        when(auth.getClient()).thenReturn(client);
-        when(realm.getId()).thenReturn("realm-1");
-        when(owner.getId()).thenReturn("user-b");
-        when(context.getUser()).thenReturn(owner);
-
-        var store = new ActionTicketStore(session.singleUseObjects());
-        var ticket = store.issue(ActionTicketStore.Kind.PASSWORD_ACTION, "realm-1", "bff", "jwxt-web",
-                "user-a", "WEB", "login-ref-1", "op-pwd-1", "", "", true, 300);
-        when(auth.getClientNote(Constants.KC_ACTION)).thenReturn(UserModel.RequiredAction.UPDATE_PASSWORD.name());
-        when(auth.getClientNote(Constants.KC_ACTION_PARAMETER)).thenReturn(ticket.ticketId());
-        notes.put(AuthenticationManager.PASSWORD_VALIDATED, "true");
-
-        new CnLoginAuthenticatorFactory().create(session).authenticate(context);
-        assertNull(notes.get(AuthenticationManager.PASSWORD_VALIDATED));
-        verify(form).setAttribute("cnAccountMismatch", true);
-        verify(form).setAttribute("cnPasswordDisabled", true);
-        verify(form).setError("cnAccountMismatch");
-        verify(context).failureChallenge(AuthenticationFlowError.INVALID_USER, response);
-        assertNull(store.loadActive(ticket.ticketId()));
-        assertEquals("subject_mismatch", store.loadResult(ticket.ticketId()).reason());
-    }
-
-    @Test void phoneChangeReauthForcesPasswordOnlyTab() {
-        when(session.getContext().getRealm()).thenReturn(realm);
-        var auth = context.getAuthenticationSession();
-        var client = mock(ClientModel.class);
-        when(client.getClientId()).thenReturn("jwxt-web");
-        when(auth.getClient()).thenReturn(client);
-        when(realm.getId()).thenReturn("realm-1");
-        var store = new ActionTicketStore(session.singleUseObjects());
-        var ticket = store.issue(ActionTicketStore.Kind.PHONE_CHANGE_PASSWORD_REAUTH, "realm-1", "bff", "jwxt-web",
-                "user-a", "WEB", "login-ref-1", "op-chg-1", PHONE, "rev-1", true, 300);
-        when(auth.getClientNote(Constants.KC_ACTION)).thenReturn(CnPhoneChangeReauthAction.ID);
-        when(auth.getClientNote(Constants.KC_ACTION_PARAMETER)).thenReturn(ticket.ticketId());
-
-        new CnLoginAuthenticatorFactory().create(session).authenticate(context);
-        verify(form).setAttribute("cnSmsTabEnabled", false);
-        verify(form).setAttribute("cnActiveTab", "password");
-    }
-
-    @Test void combinedFactoryKeepsAllSmsSecretsAndConfiguration() {
+    @Test void combinedFactoryKeepsAllSmsConfiguration() {
         var shared = new PhoneOtpAuthenticator().getConfigProperties();
         var combined = new CnLoginAuthenticatorFactory().getConfigProperties();
         assertEquals(shared.size() + 1, combined.size());
@@ -417,8 +372,9 @@ class CnLoginAuthenticatorTest {
             var copy = combined.stream().filter(p -> p.getName().equals(property.getName())).findFirst().orElseThrow();
             assertEquals(property.isSecret(), copy.isSecret());
         }
-        for (String key : List.of("accessKeyId", "accessKeySecret", "aliyunAccessKeySecret", "webhookSecret", "consentSecret")) {
-            assertTrue(combined.stream().anyMatch(p -> p.getName().equals(key) && p.isSecret()));
+        // Where codes are sent is not execution configuration (see SmsSenders).
+        for (String key : List.of("provider", "endpoint", "webhookSecret", "accessKeySecret", "consentSecret")) {
+            assertTrue(combined.stream().noneMatch(p -> p.getName().equals(key)));
         }
         var key = "loginIdentifierMode";
         var env = Map.of("KC_CN_LOGIN_IDENTIFIER_MODE", "phone");

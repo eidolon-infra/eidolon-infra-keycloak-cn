@@ -121,7 +121,7 @@ final class PhoneNumberStore {
     /**
      * Commits the outer read-only request transaction (if active) before blocking outbound HTTP I/O
      * so any JDBC connection lazily borrowed by bearer auth or UserProfile lookups is returned to the pool.
-     * Post-HTTP writes must use ActionTicketStore.writeImmediate / PhoneOtp.QuotaStore (independent tx / direct cache).
+     * Post-HTTP writes must use PhoneOtp.QuotaStore (independent tx / direct cache).
      */
     static void releaseRequestTransaction(KeycloakSession session) {
         if (session == null || session.getKeycloakSessionFactory() == null) return;

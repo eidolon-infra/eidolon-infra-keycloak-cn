@@ -5,7 +5,6 @@ type Captcha = { readonly cnChallengeId: string; readonly cnCaptchaImage: string
 type Sms = Captcha & {
     readonly cnPhone: string;
     readonly cnFixedPhoneMasked?: string;
-    readonly cnExternalConsent?: boolean;
     readonly cnCooldownSeconds: number;
     readonly cnAllowRegistration: boolean;
     readonly cnConfirmRegistration: boolean;
@@ -15,21 +14,10 @@ type KcContextExtensionPerPage = {
     "login.ftl": Methods & Partial<Sms> & {
         readonly cnSmsTabEnabled?: boolean;
         readonly cnPasswordDisabled?: boolean;
-        readonly cnAccountMismatch?: boolean;
         readonly cnActiveTab?: "password" | "sms";
         readonly cnLoginIdentifierMode?: "phone" | "all";
     };
     "cn-phone-login.ftl": Sms & Methods & { social?: Base.Login["social"] };
-    "cn-phone-consent.ftl": {
-        readonly cnConsentPhoneMasked: string;
-        readonly cnRegistrationRef: string;
-        readonly cnTermsVersion: string;
-        readonly cnTermsTitle: string;
-        readonly cnTermsText: string;
-        readonly cnPrivacyVersion: string;
-        readonly cnPrivacyTitle: string;
-        readonly cnPrivacyText: string;
-    };
     "cn-local-captcha.ftl": Captcha;
     "login-update-password.ftl": {
         readonly cnPasswordMode?: "set" | "update";
@@ -48,6 +36,10 @@ type KcContextExtensionPerPage = {
     };
 };
 export type KcContext = ExtendKcContext<{ properties: {} }, KcContextExtensionPerPage>;
+export function isOperations(ctx: KcContext) {
+    return ctx.themeName === "eidolon-operations";
+}
+
 export type Page<Id extends KcContext["pageId"]> = {
     kcContext: Extract<KcContext, { pageId: Id }>;
     i18n: I18n;

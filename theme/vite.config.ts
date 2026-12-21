@@ -11,24 +11,26 @@ export default defineConfig({
         react(),
         tailwind(),
         keycloakify({
-            themeName: "keycloak-cn",
+            themeName: ["keycloak-cn", "eidolon-operations"],
             groupId: "io.github.gengdapeng",
             artifactId: "keycloak-cn-theme",
             accountThemeImplementation: "none",
             keycloakVersionTargets: { "22-to-25": false, "all-other-versions": "keycloak-cn-theme.jar" },
             kcContextExclusionsFtl: "./context-exclusions.ftl",
-            async postBuild({ projectDirPath }) {
-                // Keycloakify ships legacy PatternFly assets even with doUseDefaultCss=false.
-                const resources = "theme/keycloak-cn/login/resources";
-                for (const asset of ["css", "img", "resources-common"]) {
-                    await rm(resources + "/" + asset, { recursive: true });
+            async postBuild({ projectDirPath, themeNames }) {
+                for (const name of themeNames) {
+                    // Keycloakify ships legacy PatternFly assets even with doUseDefaultCss=false.
+                    const resources = `theme/${name}/login/resources`;
+                    for (const asset of ["css", "img", "resources-common"]) {
+                        await rm(resources + "/" + asset, { recursive: true });
+                    }
+                    // Vendored verbatim from org.keycloak:keycloak-themes:26.8.3
+                    // (theme/base/login/resources/js/authChecker.js), including wallet polling.
+                    await copyFile(
+                        projectDirPath + "/src/login/upstream/authChecker.js",
+                        resources + "/js/authChecker.js",
+                    );
                 }
-                // Vendored verbatim from org.keycloak:keycloak-themes:26.8.3
-                // (theme/base/login/resources/js/authChecker.js), including wallet polling.
-                await copyFile(
-                    projectDirPath + "/src/login/upstream/authChecker.js",
-                    resources + "/js/authChecker.js",
-                );
             },
         }),
     ],

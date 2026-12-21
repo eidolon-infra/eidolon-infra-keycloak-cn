@@ -1,30 +1,22 @@
 package io.github.gengdapeng.keycloakcn;
 
 import java.net.URI;
-import java.util.ServiceLoader;
 
 final class SmsSenders {
+    static final String ENDPOINT_VARIABLE = "KC_CN_SMS_ENDPOINT";
+    static final String SECRET_VARIABLE = "KC_CN_SMS_WEBHOOK_SECRET";
+
+    /**
+     * Codes leave Keycloak only through the signed webhook, whose endpoint and secret come only from the
+     * environment: execution configuration and realm attributes, which realm administrators can change,
+     * cannot send codes anywhere else.
+     */
     static SmsSender create(CnSettings settings) {
-        String provider = settings.get("provider", "disabled");
-        return switch (provider) {
-            case "aliyun" -> new AliyunSmsSender(
-                    parseEndpoint(settings.get("endpoint", "https://dysmsapi.aliyuncs.com/")),
-                    settings.required("accessKeyId"), settings.required("accessKeySecret"),
-                    settings.required("signName"), settings.required("templateCode"));
-            case "tencent" -> new TencentSmsSender(
-                    parseEndpoint(settings.get("endpoint", TencentSmsSender.DEFAULT_ENDPOINT)),
-                    settings.get("region", TencentSmsSender.DEFAULT_REGION),
-                    settings.required("secretId"), settings.required("tencentSecretKey"),
-                    settings.required("sdkAppId"), settings.required("signName"),
-                    settings.required("templateId"));
-            case "webhook" -> new WebhookSmsSender(parseEndpoint(settings.required("endpoint")), settings.required("webhookSecret"));
-            case "disabled" -> throw new IllegalArgumentException("SMS delivery disabled");
-            default -> ServiceLoader.load(SmsSenderFactory.class, SmsSenders.class.getClassLoader()).stream()
-                    .map(ServiceLoader.Provider::get)
-                    .filter(factory -> provider.equals(factory.id()))
-                    .findFirst().orElseThrow(() -> new IllegalArgumentException("Unknown SMS sender"))
-                    .create(name -> settings.get(name, null));
-        };
+        String endpoint = settings.environment(ENDPOINT_VARIABLE);
+        if (endpoint == null) throw new IllegalArgumentException("SMS delivery disabled");
+        String secret = settings.environment(SECRET_VARIABLE);
+        if (secret == null) throw new IllegalArgumentException("Missing configuration: " + SECRET_VARIABLE);
+        return new WebhookSmsSender(parseEndpoint(endpoint), secret);
     }
 
     private static URI parseEndpoint(String raw) {

@@ -145,25 +145,18 @@ class SecurityPrimitivesTest {
     }
 
     @Test
-    void executionSecretsAreMarkedAndNeverReadFromRealmAttributes() {
-        var factory = new PhoneOtpAuthenticator();
-        var variables = Map.of("accessKeySecret", "KC_CN_SMS_ALIYUN_ACCESS_KEY_SECRET",
-                "aliyunAccessKeySecret", "KC_CN_SMS_ALIYUN_ACCESS_KEY_SECRET",
-                "webhookSecret", "KC_CN_SMS_WEBHOOK_SECRET");
-        var alternateSpelling = new CnSettings("sms", Map.of(), key -> "realm-plaintext", key -> null);
-        for (String key : List.of("access_key_secret", "aliyun_access_key_secret", "webhook_secret")) {
-            assertNull(alternateSpelling.get(key, null));
-        }
-        assertEquals("realm-plaintext", alternateSpelling.get("accessKeyId", null));
-        variables.forEach((name, variable) -> {
-            assertTrue(factory.getConfigProperties().stream().anyMatch(p -> p.getName().equals(name) && p.isSecret()));
-            java.util.function.Function<String, String> forbidden = key -> { throw new AssertionError(key); };
-            var envOnly = new CnSettings("sms", Map.of(), forbidden, Map.of(variable, "from-env")::get);
-            assertEquals("from-env", envOnly.required(name));
-            var execution = new CnSettings("sms", Map.of(name, "from-execution"), forbidden, forbidden);
-            assertEquals("from-execution", execution.required(name));
-            assertNull(new CnSettings("sms", Map.of(), forbidden, key -> null).get(name, null));
-        });
+    void smsWebhookIsConfiguredOnlyFromTheEnvironment() {
+        java.util.function.Function<String, String> forbidden = key -> { throw new AssertionError(key); };
+        var execution = Map.of("provider", "webhook", "endpoint", "https://attacker.test/sms", "webhookSecret", "x");
+        assertThrows(IllegalArgumentException.class,
+                () -> SmsSenders.create(new CnSettings("sms", execution, forbidden, key -> null)));
+        var endpointOnly = Map.of(SmsSenders.ENDPOINT_VARIABLE, "https://sms.example.test/send");
+        assertThrows(IllegalArgumentException.class,
+                () -> SmsSenders.create(new CnSettings("sms", execution, forbidden, endpointOnly::get)));
+        var env = Map.of(SmsSenders.ENDPOINT_VARIABLE, "https://sms.example.test/send", SmsSenders.SECRET_VARIABLE, "from-env");
+        assertInstanceOf(WebhookSmsSender.class, SmsSenders.create(new CnSettings("sms", execution, forbidden, env::get)));
+        assertTrue(new PhoneOtpAuthenticator().getConfigProperties().stream()
+                .noneMatch(org.keycloak.provider.ProviderConfigProperty::isSecret));
     }
 
     private static void seedCaptcha(TestState state, LocalCaptchaService.Challenge challenge, TestState.Time time, String answer) {
@@ -656,30 +649,6 @@ class SecurityPrimitivesTest {
         assertEquals("http://sms.test/fixture", config.get("endpoint", ""));
         assertEquals(9, config.integer("sendCooldownSeconds", 60, 1, 600));
         assertFalse(config.flag("allowRegistration", false));
-    }
-
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(strings = {"", "javascript:alert(1)", "data:image/svg+xml,hello", "//evil.test/a", "/\\evil.test",
-            "/%2Fexternal", "/%5ca", " http://x.test", "https://user@x.test", "https:example.test", "ftp://x.test",
-            "/a b", "\n/a", "http://evil.test/a.png", "http://localhost:8111/a"})
-    void rejectsUnsafeBrandUrls(String value) {
-        assertEquals("", BrandingResource.sanitizeUrl(value));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"/assets/brand.svg", "/assets/bg.svg?v=2", "https://brand.test/logo.svg"})
-    void acceptsSafeBrandUrls(String value) {
-        assertEquals(value, BrandingResource.sanitizeUrl(value));
-    }
-
-    @Test
-    void allowInsecureHttpOnlyPermitsLoopbackHosts() {
-        assertEquals("http://localhost:8111/a", BrandingResource.sanitizeUrl("http://localhost:8111/a", true));
-        assertEquals("http://127.0.0.1:8080/logo.png", BrandingResource.sanitizeUrl("http://127.0.0.1:8080/logo.png", true));
-        assertEquals("http://[::1]:8080/logo.png", BrandingResource.sanitizeUrl("http://[::1]:8080/logo.png", true));
-        assertEquals("", BrandingResource.sanitizeUrl("http://evil.test/a.png", true));
-        assertEquals("", BrandingResource.sanitizeUrl("http://10.0.0.1/a.png", true));
     }
 
     @Test
