@@ -79,9 +79,15 @@ export function CaptchaNotice({ action, i18n, initial }: { action: CaptchaAction
 export function CaptchaField({ action, i18n, error }: { action: CaptchaAction; i18n: I18n; error?: string }) {
     return (
         <Field data-invalid={!!error || undefined}>
-            <FieldLabel htmlFor="captcha">{i18n.msg("cnCaptchaLabel")}</FieldLabel>
+            <div className="flex items-center justify-between gap-2">
+                <FieldLabel htmlFor="captcha">{i18n.msg("cnCaptchaLabel")}</FieldLabel>
+                <Button size="sm" variant="link" className="px-0" type="button" value="refresh"
+                    disabled={action.busy} onClick={action.onSecondary}>
+                    {i18n.msg("cnCaptchaRefresh")}
+                </Button>
+            </div>
             <input type="hidden" name="challengeId" value={action.id} />
-            <div className="flex items-center gap-2">
+            <div className="grid grid-cols-[minmax(0,1fr)_min(46%,8rem)] items-center gap-2">
                 <Input
                     key={action.id}
                     id="captcha"
@@ -97,13 +103,9 @@ export function CaptchaField({ action, i18n, error }: { action: CaptchaAction; i
                 />
                 <Button type="button" variant="ghost" value="refresh" disabled={action.busy} onClick={action.onSecondary}
                     aria-label={i18n.msgStr("cnCaptchaAlt") + " · " + i18n.msgStr("cnCaptchaRefresh")}
-                    className="h-auto w-28 shrink-0 p-0">
+                    className="h-auto min-w-0 p-0">
                     <img id="cn-captcha-image" className="w-full rounded border" src={action.image}
                         width="172" height="56" alt={i18n.msgStr("cnCaptchaAlt")} />
-                </Button>
-                <Button size="sm" variant="link" className="px-0" type="button" value="refresh"
-                    disabled={action.busy} onClick={action.onSecondary}>
-                    {i18n.msg("cnCaptchaRefresh")}
                 </Button>
             </div>
             <FieldError id="input-error-captcha">{error}</FieldError>

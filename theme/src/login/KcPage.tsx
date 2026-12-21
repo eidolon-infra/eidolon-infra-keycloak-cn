@@ -2,7 +2,7 @@ import { lazy } from "react";
 import DefaultPage from "keycloakify/login/DefaultPage";
 import { useI18n } from "./i18n";
 import Template from "./Template";
-import type { KcContext } from "./KcContext";
+import { isOperations, type KcContext } from "./KcContext";
 import Login from "./pages/Login";
 import CnPhoneLogin from "./pages/CnPhoneLogin";
 import CnLocalCaptcha from "./pages/CnLocalCaptcha";
@@ -14,6 +14,15 @@ const UserProfileFormFields = lazy(() => import("keycloakify/login/UserProfileFo
 export default function KcPage({ kcContext }: { kcContext: KcContext }) {
     const { i18n } = useI18n({ kcContext });
     if (i18n.isFetchingTranslations) return null;
+    // Registration is disabled by the staff realm. Never offer customer enrollment on this surface.
+    if (isOperations(kcContext) && (kcContext.pageId === "register.ftl" || kcContext.pageId === "cn-phone-login.ftl"
+        || (kcContext.pageId === "login.ftl" && kcContext.cnPasswordDisabled))) {
+        return (
+            <Template kcContext={kcContext} i18n={i18n} doUseDefaultCss={false} headerNode={i18n.msg("staffSignIn")}>
+                <p>{i18n.msg("staffOnly")}</p>
+            </Template>
+        );
+    }
     switch (kcContext.pageId) {
         case "login.ftl":
             return <Login {...{ kcContext, i18n }} />;

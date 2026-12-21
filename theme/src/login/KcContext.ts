@@ -36,6 +36,10 @@ type KcContextExtensionPerPage = {
     };
 };
 export type KcContext = ExtendKcContext<{ properties: {} }, KcContextExtensionPerPage>;
+export function isOperations(ctx: KcContext) {
+    return ctx.themeName === "eidolon-operations";
+}
+
 export type Page<Id extends KcContext["pageId"]> = {
     kcContext: Extract<KcContext, { pageId: Id }>;
     i18n: I18n;

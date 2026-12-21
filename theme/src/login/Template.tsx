@@ -8,14 +8,14 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectVa
 import { BrandPanel } from "./Brand";
 import { Notice } from "./Fields";
 import { methodsFor } from "./Methods";
-import type { KcContext } from "./KcContext";
+import { isOperations, type KcContext } from "./KcContext";
 import type { I18n } from "./i18n";
 
 export function FormHeading({ title, description }: { title: ReactNode; description?: ReactNode }) {
     return (
-        <header className="flex flex-col items-center gap-1 text-center">
-            <h1 id="kc-page-title" className="text-2xl font-bold">{title}</h1>
-            {description && <p className="text-sm text-balance text-muted-foreground">{description}</p>}
+        <header className="flex flex-col gap-2">
+            <h1 id="kc-page-title" className="text-[1.75rem] leading-tight font-semibold tracking-tight">{title}</h1>
+            {description && <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>}
         </header>
     );
 }
@@ -36,8 +36,10 @@ export default function Template({
 }: TemplateProps<KcContext, I18n> & { loginAction?: string }) {
     const { url, auth, message } = ctx;
     const { msg, msgStr, currentLanguage, enabledLanguages } = i18n;
+    const operations = isOperations(ctx);
+    const consoleName = msgStr(operations ? "operationsConsole" : "developerConsole");
     useEffect(() => {
-        document.title = documentTitle ?? msgStr("loginTitle", ctx.realm.displayName || ctx.realm.name);
+        document.title = documentTitle ?? `Eidolon · ${consoleName}`;
         document.documentElement.lang = currentLanguage.languageTag;
         document.documentElement.dir = ctx.locale?.rtl ? "rtl" : "ltr";
         const media = matchMedia("(prefers-color-scheme: dark)");
@@ -45,7 +47,7 @@ export default function Template({
         sync();
         media.addEventListener("change", sync);
         return () => media.removeEventListener("change", sync);
-    }, [documentTitle, msgStr, ctx.realm, currentLanguage.languageTag, ctx.locale?.rtl]);
+    }, [documentTitle, consoleName, currentLanguage.languageTag, ctx.locale?.rtl]);
     useSetClassName({ qualifiedName: "body", className: bodyClassName ?? "" });
     const { isReadyToRender } = useInitialize({
         kcContext: ctx,
@@ -54,9 +56,9 @@ export default function Template({
     if (!isReadyToRender) return null;
     const methods = methodsFor(ctx);
     return (
-        <div className="grid min-h-svh max-lg:grid-rows-[auto_1fr] lg:grid-cols-2">
-            <BrandPanel loginUrl={url.loginUrl} resourcesPath={url.resourcesPath} i18n={i18n} />
-            <main className="work relative flex flex-col gap-4 p-6 md:p-10">
+        <div className="login-layout" data-operations={operations || undefined}>
+            <BrandPanel operations={operations} resourcesPath={url.resourcesPath} i18n={i18n} />
+            <main className="work">
                 {enabledLanguages.length > 1 && (
                     <div className="flex justify-end">
                         <Select value={currentLanguage.languageTag} onValueChange={(tag) => {
@@ -79,11 +81,11 @@ export default function Template({
                         </Select>
                     </div>
                 )}
-                <div className="flex flex-1 items-start justify-center pt-6 lg:pt-[clamp(3.5rem,14vh,9rem)]">
-                    <div className="panel flex w-full max-w-sm flex-col gap-6 wrap-anywhere">
+                <div className="panel-wrap">
+                    <div className="panel">
                         {headerNode && <FormHeading title={headerNode} />}
                         {displayRequiredFields && (
-                            <span className="text-center text-xs text-muted-foreground">* {msg("requiredFields")}</span>
+                            <span className="text-xs text-muted-foreground">* {msg("requiredFields")}</span>
                         )}
                         {auth?.showUsername && !auth.showResetCredentials && (
                             <div className="flex items-center justify-center gap-2" id="kc-username">

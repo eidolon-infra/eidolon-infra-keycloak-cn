@@ -3,11 +3,12 @@ import type { KcContext as Base } from "keycloakify/login/KcContext";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FieldSeparator } from "@/components/ui/field";
-import type { KcContext } from "./KcContext";
+import { isOperations, type KcContext } from "./KcContext";
 import type { I18n } from "./i18n";
 
 export function methodsFor(ctx: KcContext) {
     if (ctx.pageId !== "login.ftl" && ctx.pageId !== "cn-phone-login.ftl") return;
+    if (isOperations(ctx)) return;
     const choices = ctx.auth?.authenticationSelections ?? [];
     const find = (id: string) => choices.find((item) => item.providerId === id)?.authExecId;
     const password = find("auth-username-password-form"),
