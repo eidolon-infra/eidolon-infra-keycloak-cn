@@ -1,6 +1,9 @@
 import { ShieldCheck } from "lucide-react";
 import type { I18n } from "./i18n";
 
+// Eidolon alone is the whole family of products, so pages always give this one's full name.
+export const productName = "Eidolon Infra";
+
 export function BrandPanel({ resourcesPath, operations, i18n }: {
     resourcesPath: string;
     operations: boolean;
@@ -10,7 +13,7 @@ export function BrandPanel({ resourcesPath, operations, i18n }: {
         <aside className="hero">
             <div className="brand">
                 <img id="brand-mark" width="32" height="32" src={resourcesPath + "/dist/mark.svg"} alt="" />
-                <span id="brand-system">Eidolon</span>
+                <span id="brand-system">{productName}</span>
             </div>
             <img id="brand-background" src={resourcesPath + "/dist/illustration.svg"} alt="" />
             <div>

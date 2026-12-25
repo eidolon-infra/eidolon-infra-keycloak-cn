@@ -5,7 +5,7 @@ import { useInitialize } from "keycloakify/login/Template.useInitialize";
 import { useSetClassName } from "keycloakify/tools/useSetClassName";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { BrandPanel } from "./Brand";
+import { BrandPanel, productName } from "./Brand";
 import { Notice } from "./Fields";
 import { methodsFor } from "./Methods";
 import { isOperations, type KcContext } from "./KcContext";
@@ -39,7 +39,7 @@ export default function Template({
     const operations = isOperations(ctx);
     const consoleName = msgStr(operations ? "operationsConsole" : "developerConsole");
     useEffect(() => {
-        document.title = documentTitle ?? `Eidolon · ${consoleName}`;
+        document.title = documentTitle ?? `${productName} · ${consoleName}`;
         document.documentElement.lang = currentLanguage.languageTag;
         document.documentElement.dir = ctx.locale?.rtl ? "rtl" : "ltr";
         const media = matchMedia("(prefers-color-scheme: dark)");
